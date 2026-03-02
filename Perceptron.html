@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retro Bipolar Perceptron & Visualizer</title>
+    <style>
+        /* --- General Layout --- */
+        body {
+            margin: 0; padding: 0; width: 100vw; height: 100vh;
+            background-color: #f0f0f2;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Courier New', Courier, monospace;
+            user-select: none; overflow: hidden; color: #333;
+        }
+
+        /* Container for side-by-side layout */
+        .lab-bench {
+            display: flex; gap: 40px; align-items: center;
+        }
+
+        /* --- LEFT: The Machine Chassis --- */
+        .machine-case {
+            background: #e0e0e0;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 
+                25px 25px 50px #b8b8b8, 
+                -25px -25px 50px #ffffff;
+            border: 2px solid #dcdcdc;
+            display: flex;
+            gap: 60px;
+            align-items: flex-start;
+        }
+
+        /* --- Columns --- */
+        .column {
+            display: flex; flex-direction: column; align-items: center; gap: 40px;
+        }
+
+        .col-title {
+            font-size: 16px; font-weight: bold; text-transform: uppercase;
+            letter-spacing: 2px; color: #666; border-bottom: 2px solid #bbb;
+            padding-bottom: 8px; margin-bottom: 5px; width: 100%; text-align: center;
+        }
+
+        /* ============================ */
+        /* === THE FLIP SWITCH CSS === */
+        /* ============================ */
+        .switch-unit {
+            display: flex; flex-direction: column; align-items: center; gap: 15px;
+        }
+        
+        .switch-housing {
+            width: 60px; height: 110px; background: #c0c0c0; border-radius: 8px;
+            box-shadow: inset 2px 2px 5px #fff, inset -2px -2px 5px #888;
+            border: 1px solid #aaa; position: relative; cursor: pointer;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .switch-slot {
+            width: 20px; height: 80px; background: #222; border-radius: 10px;
+            box-shadow: inset 2px 2px 5px #000; position: relative;
+        }
+
+        .switch-lever {
+            width: 50px; height: 50px; background: radial-gradient(circle at 30% 30%, #f0f0f0, #999);
+            border-radius: 50%; position: absolute; left: 50%; top: 70%; /* Default NEG position */
+            transform: translate(-50%, -50%);
+            box-shadow: 0px 5px 10px rgba(0,0,0,0.5), inset 2px 2px 5px rgba(255,255,255,0.8);
+            transition: top 0.2s cubic-bezier(0.5, 0, 0.7, 1.5); z-index: 5;
+        }
+
+        .switch-lever::before {
+            content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 30px; height: 30px; background: #bbb; border-radius: 50%; z-index: -1;
+        }
+
+        .switch-unit.active .switch-lever { 
+    top: 30%; 
+    box-shadow: 0px -5px 10px rgba(0,0,0,0.5), inset 2px 2px 5px rgba(255,255,255,0.8);
+}
+        
+        .switch-housing::after {
+            content: '+1'; position: absolute; top: 5px; font-size: 14px; font-weight: bold; color: #555; text-shadow: 1px 1px 0px #fff;
+        }
+        .switch-housing::before {
+            content: '-1'; position: absolute; bottom: 5px; font-size: 14px; font-weight: bold; color: #555; text-shadow: 1px 1px 0px #fff;
+        }
+
+        /* ============================ */
+        /* === KNOB & AMMETER CSS === */
+        /* ============================ */
+        .knob-unit { display: flex; flex-direction: column; align-items: center; }
+        .knob-label { font-weight: bold; margin-bottom: 10px; font-size: 20px; color: #444; }
+        .knob-container { position: relative; width: 100px; height: 100px; margin-bottom: 15px; }
+        .knob {
+            width: 100%; height: 100%; border-radius: 50%;
+            background: linear-gradient(145deg, #f0f0f0, #cacaca);
+            box-shadow: 5px 5px 10px #bebebe, -5px -5px 10px #ffffff;
+            position: relative; cursor: ns-resize; transform: rotate(0deg); 
+        }
+        .knob::after {
+            content: ''; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+            width: 4px; height: 20px; background-color: #333; border-radius: 2px;
+        }
+        .controls-wrapper { display: flex; align-items: center; gap: 10px; }
+        .value-display {
+            font-size: 18px; font-weight: bold; min-width: 50px; text-align: center;
+            background: #d4d4d4; padding: 2px 5px; border-radius: 4px;
+            box-shadow: inset 1px 1px 3px #aaa; color: #222;
+        }
+        .adj-btn {
+            width: 30px; height: 30px; border: 1px solid #aaa; background: #e0e0e0;
+            border-radius: 6px; font-weight: bold; cursor: pointer;
+            box-shadow: 2px 2px 4px #bbb, -2px -2px 4px #fff;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .adj-btn:active { box-shadow: inset 1px 1px 2px #aaa; transform: translateY(1px); }
+
+        .ammeter-housing {
+            width: 200px; height: 160px; background: #e0e0e0; border-radius: 12px;
+            box-shadow: inset 2px 2px 5px #bbb, inset -2px -2px 5px #fff;
+            display: flex; flex-direction: column; align-items: center;
+            padding-top: 15px; position: relative; border: 1px solid #ccc;
+        }
+        .ammeter-window {
+            width: 160px; height: 90px; background: white; border-radius: 90px 90px 0 0;
+            border: 2px solid #888; position: relative; overflow: hidden;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.1);
+        }
+        .scale-tick {
+            position: absolute; bottom: 0; left: 50%; width: 2px; height: 100%; transform-origin: bottom center;
+        }
+        .scale-tick::after {
+            content: ''; position: absolute; top: 5px; left: 0; width: 100%; height: 8px; background: #333;
+        }
+        .scale-tick.long::after { height: 15px; background: #d00; }
+        .needle {
+            position: absolute; bottom: 0; left: 50%; width: 4px; height: 85%;
+            background: #cc0000; transform-origin: bottom center;
+            transform: rotate(-90deg); transition: transform 0.4s cubic-bezier(0.1, 1.2, 0.5, 1);
+            border-radius: 50% 50% 0 0; z-index: 5;
+        }
+        .needle-hub {
+            position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%);
+            width: 14px; height: 14px; background: #333; border-radius: 50%; z-index: 6;
+        }
+        
+        .lamp-housing { margin-top: 15px; display: flex; align-items: center; gap: 10px; }
+        .lamp {
+            width: 25px; height: 25px; border-radius: 50%; background-color: #400;
+            border: 2px solid #555; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5); transition: all 0.2s;
+        }
+        .lamp.on {
+            background-color: #ff3333; box-shadow: 0 0 15px #ff3333, inset -2px -2px 5px rgba(0,0,0,0.2); border-color: #800;
+        }
+
+        /* ============================ */
+        /* === RIGHT: OSCILLOSCOPE === */
+        /* ============================ */
+        .scope-case {
+            background: #333; padding: 20px; border-radius: 20px;
+            box-shadow: 15px 15px 40px rgba(0,0,0,0.3);
+            border: 4px solid #555; display: flex; flex-direction: column; align-items: center;
+        }
+        .scope-screen {
+            width: 400px; height: 400px; background: #001100;
+            border-radius: 40px; border: 4px solid #111;
+            box-shadow: inset 0 0 40px #000; position: relative; overflow: hidden;
+        }
+        /* Grid Overlay */
+        .scope-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: 
+                linear-gradient(rgba(0,255,0,0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,0,0.1) 1px, transparent 1px);
+            background-size: 50px 50px; pointer-events: none; z-index: 10;
+        }
+        /* Axis Lines */
+        .scope-axis {
+            position: absolute; top: 50%; left: 0; width: 100%; height: 2px; background: rgba(0,255,0,0.3); z-index: 9;
+        }
+        .scope-axis.vert {
+            top: 0; left: 50%; width: 2px; height: 100%;
+        }
+        
+        #plotCanvas { position: absolute; top: 0; left: 0; z-index: 1; }
+        .scope-label { color: #888; margin-top: 15px; font-weight: bold; letter-spacing: 2px; font-size: 14px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="lab-bench">
+
+        <div class="machine-case">
+            
+            <div class="column">
+                <div class="col-title">Inputs</div>
+                
+                <div class="switch-unit" id="sw1" onclick="toggleSwitch('x1', this)">
+                    <div class="knob-label">x₁</div>
+                    <div class="switch-housing">
+                        <div class="switch-slot">
+                            <div class="switch-lever"></div>
+                        </div>
+                    </div>
+                    <div class="value-display" id="disp-x1">-1</div>
+                </div>
+
+                <div class="switch-unit" id="sw2" onclick="toggleSwitch('x2', this)">
+                    <div class="knob-label">x₂</div>
+                    <div class="switch-housing">
+                        <div class="switch-slot">
+                            <div class="switch-lever"></div>
+                        </div>
+                    </div>
+                    <div class="value-display" id="disp-x2">-1</div>
+                </div>
+            </div>
+
+            <div class="column">
+                <div class="col-title">Weights (w)</div>
+
+                <div class="knob-unit" data-id="w1">
+                    <div class="knob-label">w₁</div>
+                    <div class="knob-container">
+                        <div class="knob"></div>
+                    </div>
+                    <div class="controls-wrapper">
+                        <button class="adj-btn btn-dec">−</button>
+                        <div class="value-display">0</div>
+                        <button class="adj-btn btn-inc">+</button>
+                    </div>
+                </div>
+
+                <div class="knob-unit" data-id="w2">
+                    <div class="knob-label">w₂</div>
+                    <div class="knob-container">
+                        <div class="knob"></div>
+                    </div>
+                    <div class="controls-wrapper">
+                        <button class="adj-btn btn-dec">−</button>
+                        <div class="value-display">0</div>
+                        <button class="adj-btn btn-inc">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="column">
+                <div class="col-title">Processing</div>
+
+                <div class="knob-unit" data-id="b">
+                    <div class="knob-label">Bias (b)</div>
+                    <div class="knob-container">
+                        <div class="knob"></div>
+                    </div>
+                    <div class="controls-wrapper">
+                        <button class="adj-btn btn-dec">−</button>
+                        <div class="value-display">0</div>
+                        <button class="adj-btn btn-inc">+</button>
+                    </div>
+                </div>
+
+                <div class="ammeter-housing">
+                    <div class="ammeter-window">
+                        <div id="meterScale" style="width:100%; height:100%;"></div>
+                        <div class="needle" id="meterNeedle"></div>
+                        <div class="needle-hub"></div>
+                    </div>
+                    <div style="font-size:12px; margin-top:10px; font-weight:bold; color:#555;">NET SIGNAL Σ</div>
+                    
+                    <div class="lamp-housing">
+                        <span style="font-weight:bold; font-size:12px;">FIRE:</span>
+                        <div class="lamp" id="fireLamp"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="scope-case">
+            <div class="scope-screen">
+                <div class="scope-overlay"></div>
+                <div class="scope-axis"></div>
+                <div class="scope-axis vert"></div>
+                <canvas id="plotCanvas" width="400" height="400"></canvas>
+            </div>
+            <div class="scope-label">VECTOR MONITOR</div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Configuration ---
+        const minKnob = -100;
+        const maxKnob = 100;
+        const sensitivity = 2; 
+
+        // State Store
+        const values = {
+            x1: -100, // Starts as -1 (scaled by 100)
+            x2: -100, // Starts as -1 (scaled by 100)
+            w1: 0,
+            w2: 0,
+            b: 0
+        };
+
+        // --- Canvas Setup ---
+        const canvas = document.getElementById('plotCanvas');
+        const ctx = canvas.getContext('2d');
+        const width = canvas.width;
+        const height = canvas.height;
+        const cx = width / 2;
+        const cy = height / 2;
+        const scale = 80; // Pixels per unit
+
+        // Helper to map graph coords to screen pixels
+        function toScreen(x, y) {
+            return { x: cx + (x * scale), y: cy - (y * scale) };
+        }
+
+        function drawGraph() {
+            // Clear Screen
+            ctx.clearRect(0, 0, width, height);
+
+            // 1. Draw The Points (Possible Inputs)
+            const points = [
+                {x: 1, y: 1}, {x: 1, y: -1}, {x: -1, y: 1}, {x: -1, y: -1}
+            ];
+
+            points.forEach(p => {
+                const pos = toScreen(p.x, p.y);
+                ctx.fillStyle = "#008800";
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 2. Draw Decision Boundary Line
+            // Equation: w1*x + w2*y + b = 0  ->  y = (-w1*x - b) / w2
+            // Note: Since x,y are +/- 1 and weights are +/- 100, the scales match.
+            // We can just use the raw values directly in the line equation.
+            
+            const w1 = values.w1;
+            const w2 = values.w2;
+            const b = values.b;
+
+            // Define viewport range for x (graph units)
+            const xMin = -3;
+            const xMax = 3;
+
+            // Avoid division by zero if w2 is 0
+            if (Math.abs(w2) > 1) {
+                // Standard case
+                const y1 = (-w1 * xMin - b) / w2;
+                const y2 = (-w1 * xMax - b) / w2;
+
+                const p1 = toScreen(xMin, y1);
+                const p2 = toScreen(xMax, y2);
+
+                // Draw Polygon for Shading (Positive Side)
+                // We pick a far point in the direction of the weight vector (w1, w2)
+                const farX = cx + (w1 * 1000);
+                const farY = cy - (w2 * 1000); // Flip Y for screen coords
+
+                ctx.fillStyle = "rgba(0, 255, 0, 0.2)";
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                // Extend to corners roughly based on weight direction
+                if (w2 > 0) {
+                     ctx.lineTo(width, 0); ctx.lineTo(0, 0); 
+                } else {
+                     ctx.lineTo(width, height); ctx.lineTo(0, height);
+                }
+                ctx.fill();
+
+                // Draw Line
+                ctx.strokeStyle = "#00ff00";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+
+            } else if (Math.abs(w1) > 1) {
+                // Vertical line case (w2 is ~0, but w1 exists)
+                // x = -b / w1
+                const xVal = -b / w1;
+                const p1 = toScreen(xVal, -3);
+                const p2 = toScreen(xVal, 3);
+                
+                // Shade
+                ctx.fillStyle = "rgba(0, 255, 0, 0.2)";
+                ctx.fillRect(w1 > 0 ? p1.x : 0, 0, w1 > 0 ? width : p1.x, height);
+
+                ctx.strokeStyle = "#00ff00";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(p1.x, 0);
+                ctx.lineTo(p2.x, height);
+                ctx.stroke();
+            } else {
+                // If both weights are 0, check bias
+                if (b > 0) {
+                    ctx.fillStyle = "rgba(0, 255, 0, 0.2)";
+                    ctx.fillRect(0,0,width,height);
+                }
+            }
+
+            // 3. Draw Current State Highlight
+            // Convert current input values (-100/100) to graph units (-1/1)
+            const currentX = values.x1 / 100;
+            const currentY = values.x2 / 100;
+            const curPos = toScreen(currentX, currentY);
+
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(curPos.x, curPos.y, 8, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Glow effect
+            ctx.shadowColor = "#fff";
+            ctx.shadowBlur = 10;
+            ctx.stroke();
+            ctx.shadowBlur = 0; // Reset
+        }
+
+
+        // --- Meter Scale Generation ---
+        const meterScale = document.getElementById('meterScale');
+        for (let i = 0; i <= 180; i+=18) {
+            const tick = document.createElement('div');
+            tick.className = 'scale-tick';
+            tick.style.transform = `translateX(-50%) rotate(${i - 90}deg)`;
+            if (i === 90) tick.classList.add('long');
+            meterScale.appendChild(tick);
+        }
+
+        const meterNeedle = document.getElementById('meterNeedle');
+        const fireLamp = document.getElementById('fireLamp');
+
+        // --- Core Logic ---
+        function calculatePerceptron() {
+            // Weights are percentage decimals (-1.0 to 1.0)
+            const w1 = values.w1 / 100;
+            const w2 = values.w2 / 100;
+            
+            // Formula: Input * Weight + Bias
+            const weightedSum = (values.x1 * w1) + (values.x2 * w2) + values.b;
+            
+            // Clamp -300 to 300 to fit rotation -90 to 90
+            let clamped = Math.max(-300, Math.min(300, weightedSum));
+            const percentage = (clamped + 300) / 600;
+            const deg = -90 + (percentage * 180);
+            
+            meterNeedle.style.transform = `rotate(${deg}deg)`;
+
+            // Activation Function (Step > 0)
+            if (weightedSum > 0) {
+                fireLamp.classList.add('on');
+            } else {
+                fireLamp.classList.remove('on');
+            }
+
+            // UPDATE VISUALIZER
+            drawGraph();
+        }
+
+        // --- Switch Logic (Updated for -1 / +1) ---
+        function toggleSwitch(id, el) {
+            el.classList.toggle('active');
+            const isActive = el.classList.contains('active');
+            
+            // Update Visual Number
+            document.getElementById(`disp-${id}`).textContent = isActive ? "+1" : "-1";
+            
+            // Update Internal State
+            values[id] = isActive ? 100 : -100;
+            
+            calculatePerceptron();
+        }
+
+        // --- Knob Logic ---
+        let activeKnob = null;
+
+        function setupKnob(unit) {
+            const knob = unit.querySelector('.knob');
+            const display = unit.querySelector('.value-display');
+            const btnInc = unit.querySelector('.btn-inc');
+            const btnDec = unit.querySelector('.btn-dec');
+            const id = unit.getAttribute('data-id');
+
+            let state = { val: 0, startY: 0, startVal: 0 };
+
+            function update(v) {
+                if (v > maxKnob) v = maxKnob;
+                if (v < minKnob) v = minKnob;
+                state.val = Math.round(v);
+                
+                display.textContent = state.val > 0 ? `+${state.val}` : state.val;
+                
+                const pct = (state.val - minKnob) / (maxKnob - minKnob);
+                const rot = -135 + (pct * 270);
+                knob.style.transform = `rotate(${rot}deg)`;
+                
+                values[id] = state.val;
+                calculatePerceptron();
+            }
+
+            btnInc.addEventListener('click', () => update(state.val + 1));
+            btnDec.addEventListener('click', () => update(state.val - 1));
+
+            knob.addEventListener('mousedown', (e) => {
+                state.startY = e.clientY;
+                state.startVal = state.val;
+                activeKnob = { state, update };
+                document.body.style.cursor = 'ns-resize';
+            });
+
+            update(0); // Init
+        }
+
+        document.querySelectorAll('.knob-unit').forEach(setupKnob);
+
+        window.addEventListener('mousemove', (e) => {
+            if (!activeKnob) return;
+            e.preventDefault();
+            const delta = activeKnob.state.startY - e.clientY;
+            activeKnob.update(activeKnob.state.startVal + (delta / sensitivity));
+        });
+
+        window.addEventListener('mouseup', () => {
+            activeKnob = null;
+            document.body.style.cursor = 'default';
+        });
+
+        // Initial Draw
+        setTimeout(calculatePerceptron, 100);
+
+    </script>
+</body>
+</html>
